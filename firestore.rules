@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 120
+        && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+    function isValidStatus(status) {
+      return status is string && status in ['idea', 'building', 'done', 'paused'];
+    }
+
+    // Standalone validation blueprint matching firebase-blueprint.json verbatim
+    function isValidAppLog(data) {
+      return data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.appName is string
+        && data.appName.size() >= 1
+        && data.appName.size() <= 80
+        && data.primaryAi is string
+        && data.primaryAi.size() >= 1
+        && data.primaryAi.size() <= 40
+        && data.secondaryAi is string
+        && data.secondaryAi.size() <= 40
+        && data.emailName is string
+        && data.emailName.size() >= 1
+        && data.emailName.size() <= 60
+        && isValidEmail(data.emailAddress)
+        && isValidStatus(data.status)
+        && data.notes is string
+        && data.notes.size() <= 300
+        && data.isFavorite is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /appLogs/{logId} {
+      // Strictly owner-only read to protect PII (emailAddress)
+      allow get: if isSignedIn() && isValidId(logId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(logId)
+        && incoming().keys().hasAll([
+          'ownerId', 'appName', 'primaryAi', 'secondaryAi',
+          'emailName', 'emailAddress', 'status', 'notes',
+          'isFavorite', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'appName', 'primaryAi', 'secondaryAi',
+          'emailName', 'emailAddress', 'status', 'notes',
+          'isFavorite', 'createdAt', 'updatedAt'
+        ])
+        && isValidAppLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(logId)
+        && isOwner(existing().ownerId)
+        && isValidAppLog(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Full entry edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'appName', 'primaryAi', 'secondaryAi',
+            'emailName', 'emailAddress', 'status', 'notes',
+            'isFavorite', 'updatedAt'
+          ])
+          // Action: Toggle favorite heart
+          || incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt'])
+          // Action: Quick status update
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+
+      allow delete: if isVerified()
+        && isValidId(logId)
+        && isOwner(existing().ownerId);
+    }
+  }
+}

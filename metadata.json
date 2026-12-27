@@ -1,0 +1,6 @@
+{
+  "name": "PetalLog",
+  "description": "A cute pastel pink app diary and table tracker to save every app you build, the two AIs that helped create it, and the email name and address used.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

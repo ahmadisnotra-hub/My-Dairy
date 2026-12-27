@@ -17,7 +17,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    let message = 'Something went wrong while opening DuoAI Diary.';
+    let message = 'Something went wrong while opening ManoDairy.';
     try {
       const parsed = JSON.parse(error.message) as { error?: string };
       if (parsed?.error) {
@@ -34,7 +34,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('DuoAI Diary boundary caught:', error, info);
+    console.error('ManoDairy boundary caught:', error, info);
   }
 
   render() {

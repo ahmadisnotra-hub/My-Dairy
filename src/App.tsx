@@ -27,7 +27,7 @@ import type {
 } from './types/appLog';
 
 const HERO_DESK_IMAGE = '/src/assets/images/hero_pink_desk_1798362411701.jpg';
-const APP_LOGO_IMAGE = '/src/assets/images/duoai_diary_logo_1798363131010.jpg';
+const APP_LOGO_IMAGE = '/src/assets/images/manodairy_graphic_logo_1798364986780.jpg';
 const OWNER_NAME = 'Mahnoor Fatima';
 
 export default function App() {
@@ -97,20 +97,22 @@ export default function App() {
 
   const stats = useMemo(() => {
     const dualCount = logs.filter((l) => l.secondaryAi.trim().length > 0).length;
+    const publishedCount = logs.filter((l) => l.publishPlatform !== 'none').length;
     const favCount = logs.filter((l) => l.isFavorite).length;
     return {
       total: logs.length,
       dual: dualCount,
+      published: publishedCount,
       favorites: favCount,
-      emails: savedEmails.length,
     };
-  }, [logs, savedEmails.length]);
+  }, [logs]);
 
   const filteredLogs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = logs.filter((log) => {
       if (viewTab === 'favorites' && !log.isFavorite) return false;
       if (quickFilter === 'dual' && !log.secondaryAi.trim()) return false;
+      if (quickFilter === 'published' && log.publishPlatform === 'none') return false;
       if (quickFilter === 'building' && log.status !== 'building') return false;
       if (quickFilter === 'done' && log.status !== 'done') return false;
       if (aiFilter !== 'all') {
@@ -126,6 +128,13 @@ export default function App() {
           log.secondaryAi,
           log.emailName,
           log.emailAddress,
+          log.publishPlatform === 'github-vercel'
+            ? 'github vercel'
+            : log.publishPlatform === 'none'
+              ? ''
+              : log.publishPlatform,
+          log.githubEmail,
+          log.vercelEmail,
           log.notes,
         ]
           .join(' ')
@@ -170,10 +179,10 @@ export default function App() {
   const handleSave = async (input: AppLogInput, editingId?: string) => {
     if (editingId) {
       await updateLog(editingId, input);
-      showToast('Changes saved to DuoAI Diary');
+      showToast('Changes saved to ManoDairy');
     } else {
       await addLog(input);
-      showToast('New app added to DuoAI Diary');
+      showToast('New app added to ManoDairy');
     }
   };
 
@@ -197,7 +206,7 @@ export default function App() {
   const handleDelete = async (id: string) => {
     try {
       await deleteLog(id);
-      showToast('App removed from DuoAI Diary');
+      showToast('App removed from ManoDairy');
     } catch {
       showToast('Could not delete this entry right now');
     }
@@ -229,14 +238,14 @@ export default function App() {
                 ) : (
                   <img
                     src={APP_LOGO_IMAGE}
-                    alt="DuoAI Diary logo"
+                    alt="ManoDairy logo"
                     referrerPolicy="no-referrer"
                     onError={() => setLogoImgFailed(true)}
-                    className="w-9 h-9 rounded-xl object-cover border border-[#f5d0de]"
+                    className="w-10 h-10 rounded-xl object-cover border border-[#f5d0de]"
                   />
                 )}
                 <span className="font-display text-2xl font-semibold tracking-tight text-[#3d1d2e]">
-                  DuoAI Diary
+                  ManoDairy
                 </span>
               </button>
 
@@ -317,7 +326,7 @@ export default function App() {
                   Hi {OWNER_NAME}, here are all your apps
                 </h1>
                 <p className="text-sm sm:text-base text-[#663d53] leading-relaxed max-w-xl mb-6">
-                  Your private app diary for tracking every project, the two AIs that helped build it, and the email name and address used.
+                  Track every app, both AIs used, your email details, and whether it was published on GitHub or Vercel.
                 </p>
 
                 {/* Clean inline stats row with hairline dividers */}
@@ -335,16 +344,16 @@ export default function App() {
                     <div className="text-xs text-[#8c657a] mt-0.5">Built with 2 AIs</div>
                   </div>
                   <div className="pr-4 sm:px-4 sm:border-r border-[#f6d6e3]">
+                    <div className="font-mono tabular-nums text-2xl font-medium text-[#5b4587]">
+                      {stats.published}
+                    </div>
+                    <div className="text-xs text-[#8c657a] mt-0.5">Published</div>
+                  </div>
+                  <div className="sm:pl-4">
                     <div className="font-mono tabular-nums text-2xl font-medium text-[#3d1d2e]">
                       {stats.favorites}
                     </div>
                     <div className="text-xs text-[#8c657a] mt-0.5">Favorites</div>
-                  </div>
-                  <div className="sm:pl-4">
-                    <div className="font-mono tabular-nums text-2xl font-medium text-[#3d1d2e]">
-                      {stats.emails}
-                    </div>
-                    <div className="text-xs text-[#8c657a] mt-0.5">Emails saved</div>
                   </div>
                 </div>
               </div>
@@ -395,7 +404,7 @@ export default function App() {
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search app, AI, email name, or address..."
+                      placeholder="Search app, AI, GitHub, Vercel, or email..."
                       className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white border border-[#f6d6e3] text-sm text-[#3d1d2e] placeholder:text-[#b490a2] focus:outline-none focus:border-[#e75c94] transition-colors"
                     />
                     {searchQuery && (
@@ -416,6 +425,7 @@ export default function App() {
                         [
                           { id: 'all', label: 'All' },
                           { id: 'dual', label: '2 AIs' },
+                          { id: 'published', label: 'Published' },
                           { id: 'building', label: 'Building' },
                           { id: 'done', label: 'Done' },
                         ] as const
@@ -487,7 +497,7 @@ export default function App() {
           </main>
 
           <footer className="max-w-6xl w-full mx-auto px-6 py-6 border-t border-[#f6d6e3] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#8c657a]">
-            <span>DuoAI Diary · Made for {OWNER_NAME}</span>
+            <span>ManoDairy · Made for {OWNER_NAME}</span>
             <span>Auto-saved on this device</span>
           </footer>
 

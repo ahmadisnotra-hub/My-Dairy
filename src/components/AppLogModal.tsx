@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart, Loader2, X } from 'lucide-react';
+import { GitBranch, Globe, Heart, Loader2, X } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import {
   APP_LOG_CONSTRAINTS,
@@ -8,10 +8,12 @@ import {
 } from '../lib/validation';
 import {
   AI_PRESETS,
+  PUBLISH_OPTIONS,
   STATUS_OPTIONS,
   type AppLog,
   type AppLogInput,
   type AppStatus,
+  type PublishPlatform,
 } from '../types/appLog';
 
 interface SavedEmailSuggestion {
@@ -33,6 +35,9 @@ const EMPTY_FORM: AppLogInput = {
   secondaryAi: '',
   emailName: '',
   emailAddress: '',
+  publishPlatform: 'none',
+  githubEmail: '',
+  vercelEmail: '',
   status: 'building',
   notes: '',
   isFavorite: false,
@@ -59,6 +64,9 @@ export function AppLogModal({
         secondaryAi: editingLog.secondaryAi,
         emailName: editingLog.emailName,
         emailAddress: editingLog.emailAddress,
+        publishPlatform: editingLog.publishPlatform,
+        githubEmail: editingLog.githubEmail,
+        vercelEmail: editingLog.vercelEmail,
         status: editingLog.status,
         notes: editingLog.notes,
         isFavorite: editingLog.isFavorite,
@@ -84,6 +92,11 @@ export function AppLogModal({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, submitting, onClose]);
+
+  const showGithubEmail =
+    form.publishPlatform === 'github' || form.publishPlatform === 'github-vercel';
+  const showVercelEmail =
+    form.publishPlatform === 'vercel' || form.publishPlatform === 'github-vercel';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -148,7 +161,7 @@ export function AppLogModal({
                   {editingLog ? 'Edit App Entry' : 'Add a New App'}
                 </h2>
                 <p className="text-sm text-[#8c657a] mt-1">
-                  Save the app name, both AIs you used, and your email details.
+                  Save the app name, both AIs, email details, and where you published it.
                 </p>
               </div>
               <button
@@ -384,6 +397,177 @@ export function AppLogModal({
                     <p className="mt-1 text-xs text-[#a82d60]">{errors.emailAddress}</p>
                   )}
                 </div>
+              </div>
+
+              {/* Published With (GitHub / GitHub + Vercel / Vercel) */}
+              <div className="pt-2 border-t border-[#f6d6e3]">
+                <span className="text-sm font-semibold text-[#3d1d2e] block mb-2">
+                  Published With
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#fff0f5]">
+                  {PUBLISH_OPTIONS.map((opt) => {
+                    const active = form.publishPlatform === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setForm((prev) => ({
+                            ...prev,
+                            publishPlatform: opt.value as PublishPlatform,
+                          }));
+                          setErrors((prev) => ({
+                            ...prev,
+                            githubEmail: undefined,
+                            vercelEmail: undefined,
+                          }));
+                        }}
+                        className={`py-2 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'bg-white text-[#cf3d78] shadow-xs'
+                            : 'text-[#663d53] hover:text-[#3d1d2e]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <AnimatePresence initial={false}>
+                  {(showGithubEmail || showVercelEmail) && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                      className={`mt-4 grid grid-cols-1 gap-4 ${
+                        showGithubEmail && showVercelEmail ? 'sm:grid-cols-2' : ''
+                      }`}
+                    >
+                      {showGithubEmail && (
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <label
+                              htmlFor="githubEmail"
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3d1d2e]"
+                            >
+                              <GitBranch className="w-3.5 h-3.5 text-[#5b4587]" />
+                              GitHub Email
+                            </label>
+                            {form.emailAddress.trim() && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    githubEmail: prev.emailAddress.trim(),
+                                  }));
+                                  if (errors.githubEmail) {
+                                    setErrors((prev) => ({
+                                      ...prev,
+                                      githubEmail: undefined,
+                                    }));
+                                  }
+                                }}
+                                className="text-[11px] font-medium text-[#cf3d78] hover:underline cursor-pointer whitespace-nowrap"
+                              >
+                                Same as app email
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            id="githubEmail"
+                            type="email"
+                            maxLength={APP_LOG_CONSTRAINTS.githubEmail.maxLength}
+                            value={form.githubEmail}
+                            onChange={(e) => {
+                              setForm((prev) => ({
+                                ...prev,
+                                githubEmail: e.target.value,
+                              }));
+                              if (errors.githubEmail) {
+                                setErrors((prev) => ({
+                                  ...prev,
+                                  githubEmail: undefined,
+                                }));
+                              }
+                            }}
+                            placeholder="github@example.com"
+                            className="w-full px-3.5 py-2 rounded-xl bg-[#fff8fa] border border-[#f2c8d8] text-xs font-mono text-[#3d1d2e] placeholder:font-sans placeholder:text-[#b490a2] focus:outline-none focus:border-[#e75c94] focus:bg-white transition-colors"
+                          />
+                          {errors.githubEmail && (
+                            <p className="mt-1 text-xs text-[#a82d60]">
+                              {errors.githubEmail}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {showVercelEmail && (
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <label
+                              htmlFor="vercelEmail"
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3d1d2e]"
+                            >
+                              <Globe className="w-3.5 h-3.5 text-[#cf3d78]" />
+                              Vercel Email
+                            </label>
+                            {(form.githubEmail.trim() || form.emailAddress.trim()) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    vercelEmail:
+                                      prev.githubEmail.trim() || prev.emailAddress.trim(),
+                                  }));
+                                  if (errors.vercelEmail) {
+                                    setErrors((prev) => ({
+                                      ...prev,
+                                      vercelEmail: undefined,
+                                    }));
+                                  }
+                                }}
+                                className="text-[11px] font-medium text-[#cf3d78] hover:underline cursor-pointer whitespace-nowrap"
+                              >
+                                {showGithubEmail && form.githubEmail.trim()
+                                  ? 'Same as GitHub'
+                                  : 'Same as app email'}
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            id="vercelEmail"
+                            type="email"
+                            maxLength={APP_LOG_CONSTRAINTS.vercelEmail.maxLength}
+                            value={form.vercelEmail}
+                            onChange={(e) => {
+                              setForm((prev) => ({
+                                ...prev,
+                                vercelEmail: e.target.value,
+                              }));
+                              if (errors.vercelEmail) {
+                                setErrors((prev) => ({
+                                  ...prev,
+                                  vercelEmail: undefined,
+                                }));
+                              }
+                            }}
+                            placeholder="vercel@example.com"
+                            className="w-full px-3.5 py-2 rounded-xl bg-[#fff8fa] border border-[#f2c8d8] text-xs font-mono text-[#3d1d2e] placeholder:font-sans placeholder:text-[#b490a2] focus:outline-none focus:border-[#e75c94] focus:bg-white transition-colors"
+                          />
+                          {errors.vercelEmail && (
+                            <p className="mt-1 text-xs text-[#a82d60]">
+                              {errors.vercelEmail}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               {/* Status */}

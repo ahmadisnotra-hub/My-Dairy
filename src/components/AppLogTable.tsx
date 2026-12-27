@@ -14,6 +14,7 @@ import { useState } from 'react';
 import {
   STATUS_OPTIONS,
   getAiPresetStyle,
+  getPublishMeta,
   type AppLog,
   type AppStatus,
   type SortDir,
@@ -70,16 +71,16 @@ export function AppLogTable({
   onAddNew,
   onResetFilters,
 }: AppLogTableProps) {
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [emptyImgFailed, setEmptyImgFailed] = useState(false);
 
-  const handleCopyEmail = async (log: AppLog) => {
+  const handleCopy = async (key: string, value: string) => {
     try {
-      await navigator.clipboard.writeText(log.emailAddress);
-      setCopiedId(log.id);
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
       setTimeout(() => {
-        setCopiedId((prev) => (prev === log.id ? null : prev));
+        setCopiedKey((prev) => (prev === key ? null : prev));
       }, 1500);
     } catch {
       // Clipboard blocked in restricted browser contexts
@@ -99,11 +100,10 @@ export function AppLogTable({
             className="px-5 py-4 border-b border-[#fdf1f6] last:border-b-0 flex items-center gap-6"
           >
             <div className="w-5 h-5 rounded-full bg-[#fdeef4] animate-pulse shrink-0" />
-            <div className="h-4 w-40 rounded bg-[#fdeef4] animate-pulse" />
-            <div className="h-4 w-20 rounded bg-[#fdeef4] animate-pulse hidden md:block" />
+            <div className="h-4 w-36 rounded bg-[#fdeef4] animate-pulse" />
             <div className="h-4 w-20 rounded bg-[#fdeef4] animate-pulse hidden md:block" />
             <div className="h-4 w-28 rounded bg-[#fdeef4] animate-pulse hidden sm:block" />
-            <div className="h-4 w-44 rounded bg-[#fdeef4] animate-pulse ml-auto" />
+            <div className="h-4 w-40 rounded bg-[#fdeef4] animate-pulse ml-auto" />
           </div>
         ))}
       </div>
@@ -135,7 +135,7 @@ export function AppLogTable({
           Your diary is waiting for its first app
         </h3>
         <p className="text-sm text-[#8c657a] max-w-md mb-6 leading-relaxed">
-          Add an app to keep track of which two AIs helped you create it, along with the email name and email address you used.
+          Add an app to track both AIs you used, the email details, and whether you published it on GitHub or Vercel.
         </p>
         <motion.button
           whileHover={{ y: -1 }}
@@ -181,7 +181,7 @@ export function AppLogTable({
               <th className="py-3.5 pl-5 pr-2 w-12" aria-label="Favorite">
                 Fav
               </th>
-              <th className="py-3.5 px-4">
+              <th className="py-3.5 px-3">
                 <button
                   type="button"
                   onClick={() => onSort('appName')}
@@ -191,7 +191,7 @@ export function AppLogTable({
                   <SortIcon field="appName" activeField={sortField} dir={sortDir} />
                 </button>
               </th>
-              <th className="py-3.5 px-4">
+              <th className="py-3.5 px-3">
                 <button
                   type="button"
                   onClick={() => onSort('primaryAi')}
@@ -201,20 +201,20 @@ export function AppLogTable({
                   <SortIcon field="primaryAi" activeField={sortField} dir={sortDir} />
                 </button>
               </th>
-              <th className="py-3.5 px-4 whitespace-nowrap">AI #2</th>
-              <th className="py-3.5 px-4">
+              <th className="py-3.5 px-3 whitespace-nowrap">AI #2</th>
+              <th className="py-3.5 px-3">
                 <button
                   type="button"
                   onClick={() => onSort('emailName')}
                   className="inline-flex items-center gap-1.5 hover:text-[#3d1d2e] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  Email Name
+                  Email
                   <SortIcon field="emailName" activeField={sortField} dir={sortDir} />
                 </button>
               </th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Email Address</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
-              <th className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">Actions</th>
+              <th className="py-3.5 px-3 whitespace-nowrap">Published</th>
+              <th className="py-3.5 px-3 whitespace-nowrap">Status</th>
+              <th className="py-3.5 pl-2 pr-5 text-right whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#fbe9f0]">
@@ -222,8 +222,12 @@ export function AppLogTable({
               {logs.map((log) => {
                 const ai1Style = getAiPresetStyle(log.primaryAi);
                 const ai2Style = log.secondaryAi ? getAiPresetStyle(log.secondaryAi) : null;
+                const publishMeta = getPublishMeta(log.publishPlatform);
                 const statusMeta = STATUS_OPTIONS.find((s) => s.value === log.status);
                 const isConfirming = confirmDeleteId === log.id;
+                const appEmailKey = `${log.id}-app`;
+                const ghEmailKey = `${log.id}-gh`;
+                const vcEmailKey = `${log.id}-vc`;
 
                 return (
                   <motion.tr
@@ -233,7 +237,7 @@ export function AppLogTable({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    className="group hover:bg-[#fff9fb] transition-colors"
+                    className="group hover:bg-[#fff9fb] transition-colors align-top"
                   >
                     <td className="py-3.5 pl-5 pr-2">
                       <motion.button
@@ -258,7 +262,7 @@ export function AppLogTable({
                       </motion.button>
                     </td>
 
-                    <td className="py-3.5 px-4 max-w-[240px]">
+                    <td className="py-3.5 px-3 max-w-[200px]">
                       <div className="font-semibold text-sm text-[#3d1d2e] truncate">
                         {log.appName}
                       </div>
@@ -269,11 +273,11 @@ export function AppLogTable({
                       )}
                     </td>
 
-                    <td className="py-3.5 px-4 text-sm font-medium whitespace-nowrap">
+                    <td className="py-3.5 px-3 text-sm font-medium whitespace-nowrap">
                       <span className={ai1Style.tintClass}>{log.primaryAi}</span>
                     </td>
 
-                    <td className="py-3.5 px-4 text-sm font-medium whitespace-nowrap">
+                    <td className="py-3.5 px-3 text-sm font-medium whitespace-nowrap">
                       {ai2Style ? (
                         <span className={ai2Style.tintClass}>{log.secondaryAi}</span>
                       ) : (
@@ -281,31 +285,80 @@ export function AppLogTable({
                       )}
                     </td>
 
-                    <td className="py-3.5 px-4 text-sm text-[#3d1d2e] whitespace-nowrap">
-                      {log.emailName}
-                    </td>
-
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5 max-w-[240px]">
-                        <span className="font-mono text-xs text-[#663d53] truncate">
+                    <td className="py-3.5 px-3 max-w-[220px]">
+                      <div className="text-sm font-medium text-[#3d1d2e] truncate">
+                        {log.emailName}
+                      </div>
+                      <div className="inline-flex items-center gap-1 max-w-full mt-0.5">
+                        <span className="font-mono text-[11px] text-[#8c657a] truncate">
                           {log.emailAddress}
                         </span>
                         <button
                           type="button"
-                          onClick={() => void handleCopyEmail(log)}
+                          onClick={() => void handleCopy(appEmailKey, log.emailAddress)}
                           aria-label={`Copy ${log.emailAddress}`}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center text-[#b490a2] hover:text-[#e75c94] hover:bg-[#fff0f5] transition-colors shrink-0 cursor-pointer"
+                          className="w-6 h-6 rounded-md flex items-center justify-center text-[#b490a2] hover:text-[#e75c94] hover:bg-[#fff0f5] transition-colors shrink-0 cursor-pointer"
                         >
-                          {copiedId === log.id ? (
-                            <Check className="w-3.5 h-3.5 text-[#2b7a5c]" />
+                          {copiedKey === appEmailKey ? (
+                            <Check className="w-3 h-3 text-[#2b7a5c]" />
                           ) : (
-                            <Copy className="w-3.5 h-3.5" />
+                            <Copy className="w-3 h-3" />
                           )}
                         </button>
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-3.5 px-3 max-w-[240px]">
+                      {log.publishPlatform === 'none' ? (
+                        <span className="text-sm text-[#c79fb3]">—</span>
+                      ) : (
+                        <div className="space-y-0.5">
+                          <div className={`text-xs font-semibold ${publishMeta.colorClass}`}>
+                            {publishMeta.label}
+                          </div>
+                          {log.githubEmail && (
+                            <div className="inline-flex items-center gap-1 max-w-full">
+                              <span className="font-mono text-[11px] text-[#663d53] truncate">
+                                GH: {log.githubEmail}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void handleCopy(ghEmailKey, log.githubEmail)}
+                                aria-label={`Copy GitHub email ${log.githubEmail}`}
+                                className="w-5 h-5 rounded flex items-center justify-center text-[#b490a2] hover:text-[#e75c94] hover:bg-[#fff0f5] shrink-0 cursor-pointer"
+                              >
+                                {copiedKey === ghEmailKey ? (
+                                  <Check className="w-3 h-3 text-[#2b7a5c]" />
+                                ) : (
+                                  <Copy className="w-3 h-3" />
+                                )}
+                              </button>
+                            </div>
+                          )}
+                          {log.vercelEmail && (
+                            <div className="inline-flex items-center gap-1 max-w-full">
+                              <span className="font-mono text-[11px] text-[#663d53] truncate">
+                                VC: {log.vercelEmail}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void handleCopy(vcEmailKey, log.vercelEmail)}
+                                aria-label={`Copy Vercel email ${log.vercelEmail}`}
+                                className="w-5 h-5 rounded flex items-center justify-center text-[#b490a2] hover:text-[#e75c94] hover:bg-[#fff0f5] shrink-0 cursor-pointer"
+                              >
+                                {copiedKey === vcEmailKey ? (
+                                  <Check className="w-3 h-3 text-[#2b7a5c]" />
+                                ) : (
+                                  <Copy className="w-3 h-3" />
+                                )}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </td>
+
+                    <td className="py-3.5 px-3 whitespace-nowrap">
                       <select
                         aria-label={`Status for ${log.appName}`}
                         value={log.status}
@@ -324,7 +377,7 @@ export function AppLogTable({
                       </select>
                     </td>
 
-                    <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
+                    <td className="py-3.5 pl-2 pr-5 text-right whitespace-nowrap">
                       {isConfirming ? (
                         <div className="inline-flex items-center gap-1.5">
                           <button
@@ -379,7 +432,9 @@ export function AppLogTable({
         {logs.map((log) => {
           const ai1Style = getAiPresetStyle(log.primaryAi);
           const ai2Style = log.secondaryAi ? getAiPresetStyle(log.secondaryAi) : null;
+          const publishMeta = getPublishMeta(log.publishPlatform);
           const isConfirming = confirmDeleteId === log.id;
+          const appEmailKey = `m-${log.id}-app`;
 
           return (
             <div key={`m-${log.id}`} className="p-4 flex flex-col gap-3">
@@ -428,17 +483,35 @@ export function AppLogTable({
                 </div>
                 <button
                   type="button"
-                  onClick={() => void handleCopyEmail(log)}
+                  onClick={() => void handleCopy(appEmailKey, log.emailAddress)}
                   aria-label="Copy email"
                   className="w-9 h-9 rounded-lg flex items-center justify-center text-[#8c657a] hover:bg-[#fff0f5] shrink-0 cursor-pointer"
                 >
-                  {copiedId === log.id ? (
+                  {copiedKey === appEmailKey ? (
                     <Check className="w-4 h-4 text-[#2b7a5c]" />
                   ) : (
                     <Copy className="w-4 h-4" />
                   )}
                 </button>
               </div>
+
+              {log.publishPlatform !== 'none' && (
+                <div className="text-xs pt-2 border-t border-[#fdf1f6] space-y-1">
+                  <div className={`font-semibold ${publishMeta.colorClass}`}>
+                    Published: {publishMeta.label}
+                  </div>
+                  {log.githubEmail && (
+                    <div className="font-mono text-[11px] text-[#663d53] truncate">
+                      GitHub: {log.githubEmail}
+                    </div>
+                  )}
+                  {log.vercelEmail && (
+                    <div className="font-mono text-[11px] text-[#663d53] truncate">
+                      Vercel: {log.vercelEmail}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {log.notes && <p className="text-xs text-[#8c657a]">{log.notes}</p>}
 

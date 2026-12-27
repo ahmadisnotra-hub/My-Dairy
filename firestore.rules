@@ -31,6 +31,12 @@ service cloud.firestore {
         && email.size() <= 120
         && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
     }
+    function isValidOptionalEmail(email) {
+      return email is string && (email.size() == 0 || isValidEmail(email));
+    }
+    function isValidPublishPlatform(platform) {
+      return platform is string && platform in ['none', 'github', 'github-vercel', 'vercel'];
+    }
     function isValidStatus(status) {
       return status is string && status in ['idea', 'building', 'done', 'paused'];
     }
@@ -52,6 +58,9 @@ service cloud.firestore {
         && data.emailName.size() >= 1
         && data.emailName.size() <= 60
         && isValidEmail(data.emailAddress)
+        && isValidPublishPlatform(data.publishPlatform)
+        && isValidOptionalEmail(data.githubEmail)
+        && isValidOptionalEmail(data.vercelEmail)
         && isValidStatus(data.status)
         && data.notes is string
         && data.notes.size() <= 300
@@ -61,7 +70,7 @@ service cloud.firestore {
     }
 
     match /appLogs/{logId} {
-      // Strictly owner-only read to protect PII (emailAddress)
+      // Strictly owner-only read to protect PII (emailAddress, githubEmail, vercelEmail)
       allow get: if isSignedIn() && isValidId(logId) && isOwner(existing().ownerId);
       allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
 
@@ -69,12 +78,14 @@ service cloud.firestore {
         && isValidId(logId)
         && incoming().keys().hasAll([
           'ownerId', 'appName', 'primaryAi', 'secondaryAi',
-          'emailName', 'emailAddress', 'status', 'notes',
+          'emailName', 'emailAddress', 'publishPlatform',
+          'githubEmail', 'vercelEmail', 'status', 'notes',
           'isFavorite', 'createdAt', 'updatedAt'
         ])
         && incoming().keys().hasOnly([
           'ownerId', 'appName', 'primaryAi', 'secondaryAi',
-          'emailName', 'emailAddress', 'status', 'notes',
+          'emailName', 'emailAddress', 'publishPlatform',
+          'githubEmail', 'vercelEmail', 'status', 'notes',
           'isFavorite', 'createdAt', 'updatedAt'
         ])
         && isValidAppLog(incoming())
@@ -92,7 +103,8 @@ service cloud.firestore {
           // Action: Full entry edit
           incoming().diff(existing()).affectedKeys().hasOnly([
             'appName', 'primaryAi', 'secondaryAi',
-            'emailName', 'emailAddress', 'status', 'notes',
+            'emailName', 'emailAddress', 'publishPlatform',
+            'githubEmail', 'vercelEmail', 'status', 'notes',
             'isFavorite', 'updatedAt'
           ])
           // Action: Toggle favorite heart

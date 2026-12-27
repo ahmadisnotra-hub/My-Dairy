@@ -2,7 +2,7 @@
   "entities": {
     "AppLog": {
       "title": "App Log Entry",
-      "description": "A saved record of an app built by the user, including up to two AI tools used, the email label, and the email address.",
+      "description": "A saved record of an app built by the user, including up to two AI tools used, the email label, email address, and GitHub/Vercel publishing details.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -44,6 +44,25 @@
           "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
           "description": "Email address associated with building the app (private PII)."
         },
+        "publishPlatform": {
+          "type": "string",
+          "enum": ["none", "github", "github-vercel", "vercel"],
+          "description": "Where the app was published (not yet, GitHub, GitHub + Vercel, or Vercel)."
+        },
+        "githubEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "pattern": "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Optional GitHub account email used to publish the app (private PII)."
+        },
+        "vercelEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "pattern": "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Optional Vercel account email used to deploy the app (private PII)."
+        },
         "status": {
           "type": "string",
           "enum": ["idea", "building", "done", "paused"],
@@ -77,6 +96,9 @@
         "secondaryAi",
         "emailName",
         "emailAddress",
+        "publishPlatform",
+        "githubEmail",
+        "vercelEmail",
         "status",
         "notes",
         "isFavorite",

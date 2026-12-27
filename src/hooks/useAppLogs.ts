@@ -13,7 +13,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { sanitizeAppLogInput } from '../lib/validation';
+import { normalizePublishPlatform, sanitizeAppLogInput } from '../lib/validation';
 import type { AppLog, AppLogInput, AppStatus } from '../types/appLog';
 
 const COLLECTION_NAME = 'appLogs';
@@ -35,6 +35,9 @@ function readLocalLogs(): AppLog[] {
         secondaryAi: String(data.secondaryAi ?? ''),
         emailName: String(data.emailName ?? ''),
         emailAddress: String(data.emailAddress ?? ''),
+        publishPlatform: normalizePublishPlatform(data.publishPlatform),
+        githubEmail: String(data.githubEmail ?? ''),
+        vercelEmail: String(data.vercelEmail ?? ''),
         status: (data.status as AppStatus) ?? 'building',
         notes: String(data.notes ?? ''),
         isFavorite: Boolean(data.isFavorite),
@@ -93,7 +96,6 @@ export function useAppLogs(authReady: boolean, uid: string | undefined): UseAppL
       return;
     }
 
-    // Without sign-in, DuoAI Diary works instantly using localStorage with zero errors
     if (!uid) {
       setLogs(readLocalLogs());
       setLoading(false);
@@ -124,6 +126,9 @@ export function useAppLogs(authReady: boolean, uid: string | undefined): UseAppL
             secondaryAi: String(data.secondaryAi ?? ''),
             emailName: String(data.emailName ?? ''),
             emailAddress: String(data.emailAddress ?? ''),
+            publishPlatform: normalizePublishPlatform(data.publishPlatform),
+            githubEmail: String(data.githubEmail ?? ''),
+            vercelEmail: String(data.vercelEmail ?? ''),
             status: (data.status as AppStatus) ?? 'building',
             notes: String(data.notes ?? ''),
             isFavorite: Boolean(data.isFavorite),
@@ -164,6 +169,9 @@ export function useAppLogs(authReady: boolean, uid: string | undefined): UseAppL
           secondaryAi: clean.secondaryAi,
           emailName: clean.emailName,
           emailAddress: clean.emailAddress,
+          publishPlatform: clean.publishPlatform,
+          githubEmail: clean.githubEmail,
+          vercelEmail: clean.vercelEmail,
           status: clean.status,
           notes: clean.notes,
           isFavorite: clean.isFavorite,
@@ -187,6 +195,9 @@ export function useAppLogs(authReady: boolean, uid: string | undefined): UseAppL
           secondaryAi: clean.secondaryAi,
           emailName: clean.emailName,
           emailAddress: clean.emailAddress,
+          publishPlatform: clean.publishPlatform,
+          githubEmail: clean.githubEmail,
+          vercelEmail: clean.vercelEmail,
           status: clean.status,
           notes: clean.notes,
           isFavorite: clean.isFavorite,
@@ -217,6 +228,9 @@ export function useAppLogs(authReady: boolean, uid: string | undefined): UseAppL
                     secondaryAi: clean.secondaryAi,
                     emailName: clean.emailName,
                     emailAddress: clean.emailAddress,
+                    publishPlatform: clean.publishPlatform,
+                    githubEmail: clean.githubEmail,
+                    vercelEmail: clean.vercelEmail,
                     status: clean.status,
                     notes: clean.notes,
                     isFavorite: clean.isFavorite,
@@ -239,6 +253,9 @@ export function useAppLogs(authReady: boolean, uid: string | undefined): UseAppL
           secondaryAi: clean.secondaryAi,
           emailName: clean.emailName,
           emailAddress: clean.emailAddress,
+          publishPlatform: clean.publishPlatform,
+          githubEmail: clean.githubEmail,
+          vercelEmail: clean.vercelEmail,
           status: clean.status,
           notes: clean.notes,
           isFavorite: clean.isFavorite,

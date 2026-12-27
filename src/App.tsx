@@ -27,7 +27,7 @@ import type {
 } from './types/appLog';
 
 const HERO_DESK_IMAGE = '/src/assets/images/hero_pink_desk_1798362411701.jpg';
-const APP_LOGO_IMAGE = '/src/assets/images/manodairy_graphic_logo_1798364986780.jpg';
+const APP_LOGO_IMAGE = '/src/assets/images/manodairy_logo_transparent.png';
 const OWNER_NAME = 'Mahnoor Fatima';
 
 export default function App() {
@@ -241,7 +241,7 @@ export default function App() {
                     alt="ManoDairy logo"
                     referrerPolicy="no-referrer"
                     onError={() => setLogoImgFailed(true)}
-                    className="w-10 h-10 rounded-xl object-cover border border-[#f5d0de]"
+                    className="h-9 w-auto object-contain"
                   />
                 )}
                 <span className="font-display text-2xl font-semibold tracking-tight text-[#3d1d2e]">
